@@ -1,0 +1,74 @@
+name: Radar Operacional AFP 2.0 - Diario 07:30 Chile
+
+on:
+  schedule:
+    # 07:30 America/Santiago corresponde a 10:30 UTC (verano, UTC-3) o 11:30 UTC (invierno, UTC-4).
+    - cron: "30 10 * * *"
+    - cron: "30 11 * * *"
+  workflow_dispatch:
+
+jobs:
+  radar-daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Verificar hora local Chile (07:30)
+        id: tz_check
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            CHILE_HOUR=$(TZ=America/Santiago date +%H)
+            if [ "$CHILE_HOUR" != "07" ]; then
+              echo "Hora actual en Chile: $CHILE_HOUR (no corresponde a 07:30). Omitiendo ejecucion."
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout repositorio
+        if: steps.tz_check.outputs.skip != 'true'
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.11
+        if: steps.tz_check.outputs.skip != 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Instalar Tesseract OCR (español e inglés)
+        if: steps.tz_check.outputs.skip != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr tesseract-ocr-spa
+
+      - name: Instalar dependencias Python y Chromium
+        if: steps.tz_check.outputs.skip != 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          playwright install chromium --with-deps
+
+      - name: Ejecutar Radar 7 AFP y enviar reporte por correo
+        if: steps.tz_check.outputs.skip != 'true'
+        env:
+          RADAR_SMTP_HOST: ${{ secrets.RADAR_SMTP_HOST }}
+          RADAR_SMTP_PORT: ${{ secrets.RADAR_SMTP_PORT }}
+          RADAR_SMTP_USER: ${{ secrets.RADAR_SMTP_USER }}
+          RADAR_SMTP_PASSWORD: ${{ secrets.RADAR_SMTP_PASSWORD }}
+          RADAR_SMTP_FROM: ${{ secrets.RADAR_SMTP_FROM }}
+          RADAR_EMAIL_TO: ${{ secrets.RADAR_EMAIL_TO || 'juan.pinol@afpcapital.cl' }}
+        run: |
+          python scripts/run_poc.py --mode live --send-email --email-to "$RADAR_EMAIL_TO"
+
+      - name: Subir reportes y evidencias
+        if: always() && steps.tz_check.outputs.skip != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: radar-afp-report-${{ github.run_id }}
+          path: |
+            reports/
+            evidences/
+            logs/
+          retention-days: 14

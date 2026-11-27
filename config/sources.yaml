@@ -1,0 +1,106 @@
+timezone: "America/Santiago"
+
+defaults:
+  timeout_ms: 30000
+  network_idle_timeout_ms: 8000
+  max_retries: 2
+  retry_backoff_seconds: 2.0
+  user_agent: "RadarOperacionalAFP/2.0 (Monitoreo Continuidad Operacional; Playwright Chromium)"
+  viewport:
+    width: 1440
+    height: 900
+  selectors:
+    banners:
+      - "[class*='banner']"
+      - "[class*='alert']"
+      - "[class*='aviso']"
+      - "[class*='notice']"
+      - "[role='alert']"
+    modals:
+      - "[role='dialog']"
+      - "[aria-modal='true']"
+      - ".modal"
+      - "[class*='modal']"
+      - "[class*='popup']"
+      - "[class*='overlay']"
+    carousels:
+      - "[class*='carousel']"
+      - "[class*='slider']"
+      - ".swiper"
+      - ".slick-slider"
+    close_buttons:
+      - "button[aria-label*='cerrar' i]"
+      - "button[aria-label*='close' i]"
+      - "[class*='close']"
+      - ".modal button"
+
+sources:
+  - id: "planvital"
+    name: "AFP PlanVital"
+    kind: "afp"
+    enabled: true
+    adapter: "planvital"
+    url: "https://www.planvital.cl/afiliado/inicio"
+    notes: "Portada pública de afiliados PlanVital."
+
+  - id: "capital"
+    name: "AFP Capital"
+    kind: "afp"
+    enabled: true
+    adapter: "generic"
+    url: "https://www.afpcapital.cl/"
+    notes: "Portada pública AFP Capital."
+
+  - id: "cuprum"
+    name: "AFP Cuprum"
+    kind: "afp"
+    enabled: true
+    adapter: "generic"
+    url: "https://www.cuprum.cl/"
+    notes: "Portada pública AFP Cuprum."
+
+  - id: "habitat"
+    name: "AFP Habitat"
+    kind: "afp"
+    enabled: true
+    adapter: "generic"
+    url: "https://www.afphabitat.cl/"
+    notes: "Portada pública AFP Habitat."
+
+  - id: "modelo"
+    name: "AFP Modelo"
+    kind: "afp"
+    enabled: true
+    adapter: "generic"
+    url: "https://www.afpmodelo.cl/"
+    notes: "Portada pública AFP Modelo."
+
+  - id: "provida"
+    name: "AFP ProVida"
+    kind: "afp"
+    enabled: true
+    adapter: "generic"
+    url: "https://www.provida.cl/"
+    notes: "Portada pública AFP ProVida."
+
+  - id: "uno"
+    name: "AFP Uno"
+    kind: "afp"
+    enabled: true
+    adapter: "generic"
+    url: "https://www.uno.cl/"
+    notes: "Portada pública AFP Uno."
+
+  # Plataformas transversales (deshabilitadas en esta etapa)
+  - id: "previred"
+    name: "Previred (Plataforma Transversal)"
+    kind: "transversal"
+    enabled: false
+    adapter: "generic"
+    url: "https://www.previred.com/"
+  - id: "spensiones"
+    name: "Superintendencia de Pensiones"
+    kind: "transversal"
+    enabled: false
+    adapter: "generic"
+    url: "https://www.spensiones.cl/"
