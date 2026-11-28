@@ -288,8 +288,6 @@ def _build_afp_summary(
             ch_name, first_inc = all_incs[0]
             services = ", ".join(first_inc.affected_services) if first_inc.affected_services else "No especificado"
             detail = f"[{ch_name}] {first_inc.raw_text} (Servicios: {services})"
-            if len(channel_notes) > 1:
-                detail += f" | Canales: {', '.join(channel_notes)}"
             rows.append(
                 {
                     "source_id": src.id,
@@ -313,7 +311,7 @@ def _build_afp_summary(
                     "review_status": "Revisada",
                     "finding_label": "No se encontró evidencia de indisponibilidad",
                     "pill_class": "pill-ok",
-                    "detail": " | ".join(channel_notes),
+                    "detail": "Sin avisos visibles en los canales públicos.",
                     "checked_at": _format_dt_display(latest_finished),
                 }
             )
