@@ -81,6 +81,7 @@ def load_config(base_dir: Path | str | None = None) -> AppConfig:
             url=item["url"],
             notes=item.get("notes", ""),
             selectors=item.get("selectors") or default_selectors,
+            social_channels=item.get("social_channels") or {},
         )
         for item in raw.get("sources", [])
     ]

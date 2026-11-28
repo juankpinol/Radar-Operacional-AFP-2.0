@@ -15,6 +15,7 @@ if str(PROJECT_ROOT) not in sys.path:
 import json
 from radar_afp.config import load_config
 from radar_afp.logging_setup import setup_logging
+from radar_afp.models import SourceConfig
 from radar_afp.notifier import SMTPConfig, send_report_email
 from radar_afp.reporter import generate_reports
 from radar_afp.runner import RadarRunner
@@ -65,6 +66,30 @@ def main() -> int:
             live_run, live_incidents = runner.run_source(source)
             runs.append(live_run)
             incidents.extend(live_incidents)
+
+            for platform, social_url in source.social_channels.items():
+                social_source = SourceConfig(
+                    id=f"{source.id}:{platform}",
+                    name=source.name,
+                    kind="social",
+                    enabled=True,
+                    adapter="generic",
+                    url=social_url,
+                    selectors=source.selectors,
+                )
+                logger.info(
+                    "Ejecutando inspeccion RRSS [%s] sobre %s (%s)",
+                    platform.upper(),
+                    source.name,
+                    social_url,
+                )
+                s_run, s_incs = runner.run_source(
+                    social_source,
+                    notes=f"Inspeccion RRSS ({platform.upper()})",
+                    max_retries_override=0,
+                )
+                runs.append(s_run)
+                incidents.extend(s_incs)
 
     if args.mode in ("local-test", "both"):
         fixtures_dir = PROJECT_ROOT / "tests" / "fixtures"

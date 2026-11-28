@@ -59,6 +59,7 @@ class BrowserInspector:
         run_id: str,
         target_url_override: Optional[str] = None,
         is_local_test: bool = False,
+        max_retries_override: Optional[int] = None,
     ) -> PageInspectionResult:
         url = target_url_override or source.url
         run_evidence_dir = self.app_config.evidences_dir / run_id
@@ -68,7 +69,8 @@ class BrowserInspector:
         last_error_detail: Optional[str] = None
         last_http_status: Optional[int] = None
 
-        max_attempts = 1 + self.app_config.max_retries
+        retries = self.app_config.max_retries if max_retries_override is None else max_retries_override
+        max_attempts = 1 + retries
         for attempt in range(1, max_attempts + 1):
             logger.info(
                 "[%s] Iniciando inspeccion intento %d/%d en %s",
@@ -161,17 +163,30 @@ class BrowserInspector:
                 page_title = page.title() or ""
                 body_text = self._safe_inner_text(page, "body")
 
-                # Check for WAF / CAPTCHA / security gate without bypassing
+                # Check for WAF / CAPTCHA / login wall without bypassing
                 combined_check = f"{page_title}\n{body_text}".lower()
+                current_url_lower = (page.url or "").lower()
+                is_login_wall = (
+                    "/accounts/login" in current_url_lower
+                    or "/login" in current_url_lower
+                    or (
+                        len(body_text.strip()) < 500
+                        and any(
+                            m in combined_check
+                            for m in ("inicia sesión", "iniciar sesión", "log in", "sign in to x")
+                        )
+                    )
+                )
                 blocked = (http_status in (403, 429)) or any(
                     marker in combined_check for marker in SECURITY_BLOCK_MARKERS
-                )
-                if blocked and source.id not in page_title.lower():
-                    logger.warning(
-                        "[%s] Bloqueo de seguridad o anti-bot detectado (HTTP %s). No se elude.",
-                        run_id,
-                        http_status,
+                ) or is_login_wall
+                if blocked and source.id.split(":")[0] not in page_title.lower():
+                    detail = (
+                        "Requiere inicio de sesión (muro de autenticación)"
+                        if is_login_wall
+                        else f"Bloqueo de seguridad / anti-bot detectado (HTTP {http_status})"
                     )
+                    logger.warning("[%s] %s. No se elude.", run_id, detail)
                     return PageInspectionResult(
                         source_id=source.id,
                         afp=source.name,
@@ -183,8 +198,8 @@ class BrowserInspector:
                         screenshot_path=str(screenshot_path),
                         dom_snapshot_path=str(dom_snapshot_path),
                         blocked_by_security=True,
-                        error_category="security_block",
-                        error_detail=f"Bloqueo de seguridad / anti-bot detectado (HTTP {http_status})",
+                        error_category="login_required" if is_login_wall else "security_block",
+                        error_detail=detail,
                         is_local_test=is_local_test,
                         retries_used=retries_used,
                     )

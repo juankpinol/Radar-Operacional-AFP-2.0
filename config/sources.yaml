@@ -42,6 +42,11 @@ sources:
     adapter: "planvital"
     url: "https://www.planvital.cl/afiliado/inicio"
     notes: "Portada pública de afiliados PlanVital."
+    social_channels:
+      x: "https://x.com/AFPPlanVital"
+      facebook: "https://www.facebook.com/AFPPlanVital"
+      instagram: "https://www.instagram.com/planvitalafp/"
+      tiktok: "https://www.tiktok.com/@afpplanvital"
 
   - id: "capital"
     name: "AFP Capital"
@@ -50,6 +55,11 @@ sources:
     adapter: "generic"
     url: "https://www.afpcapital.cl/"
     notes: "Portada pública AFP Capital."
+    social_channels:
+      x: "https://x.com/afp_capital"
+      facebook: "https://www.facebook.com/AFPCapitalCL"
+      instagram: "https://www.instagram.com/afpcapital"
+      tiktok: "https://www.tiktok.com/@afpcapital"
 
   - id: "cuprum"
     name: "AFP Cuprum"
@@ -58,6 +68,9 @@ sources:
     adapter: "generic"
     url: "https://www.cuprum.cl/"
     notes: "Portada pública AFP Cuprum."
+    social_channels:
+      x: "https://x.com/CuprumAFP"
+      facebook: "https://www.facebook.com/CuprumAFP/"
 
   - id: "habitat"
     name: "AFP Habitat"
@@ -66,6 +79,10 @@ sources:
     adapter: "generic"
     url: "https://www.afphabitat.cl/"
     notes: "Portada pública AFP Habitat."
+    social_channels:
+      x: "https://x.com/afphabitat"
+      facebook: "https://www.facebook.com/afphabitat"
+      instagram: "https://www.instagram.com/afp_habitat/"
 
   - id: "modelo"
     name: "AFP Modelo"
@@ -74,6 +91,11 @@ sources:
     adapter: "generic"
     url: "https://www.afpmodelo.cl/"
     notes: "Portada pública AFP Modelo."
+    social_channels:
+      x: "https://x.com/ModeloResponde"
+      facebook: "https://www.facebook.com/afpmodelocl"
+      instagram: "https://www.instagram.com/afpmodelocl/"
+      tiktok: "https://www.tiktok.com/@afpmodelo_cl"
 
   - id: "provida"
     name: "AFP ProVida"
@@ -90,6 +112,9 @@ sources:
     adapter: "generic"
     url: "https://www.uno.cl/"
     notes: "Portada pública AFP Uno."
+    social_channels:
+      facebook: "https://www.facebook.com/UNO-afp-414700172659716/"
+      instagram: "https://www.instagram.com/unoafp/"
 
   # Plataformas transversales (deshabilitadas en esta etapa)
   - id: "previred"

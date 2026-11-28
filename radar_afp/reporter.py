@@ -167,10 +167,11 @@ def _build_afp_summary(
     runs: List[ScanRun],
     incidents: List[Incident],
 ) -> List[Dict[str, Any]]:
-    live_runs_by_source: Dict[str, ScanRun] = {}
+    live_runs_by_base: Dict[str, List[ScanRun]] = {}
     for r in runs:
         if not r.is_local_test:
-            live_runs_by_source[r.source_id] = r
+            base_id = r.source_id.split(":")[0]
+            live_runs_by_base.setdefault(base_id, []).append(r)
 
     live_incidents_by_run: Dict[str, List[Incident]] = {}
     for inc in incidents:
@@ -179,24 +180,32 @@ def _build_afp_summary(
 
     afp_sources = [s for s in (sources or []) if s.kind == "afp"]
     if not afp_sources:
-        # Fallback if sources list was not passed
         seen = {}
         for r in runs:
-            if not r.is_local_test and r.source_id not in seen:
-                seen[r.source_id] = SourceConfig(
-                    id=r.source_id,
+            base_id = r.source_id.split(":")[0]
+            if not r.is_local_test and base_id not in seen:
+                seen[base_id] = SourceConfig(
+                    id=base_id,
                     name=r.afp,
                     kind="afp",
                     enabled=True,
-                    adapter=r.source_id,
+                    adapter=base_id,
                     url=r.source_url,
                 )
         afp_sources = list(seen.values())
 
+    channel_labels = {
+        "web": "Web",
+        "x": "X",
+        "facebook": "Facebook",
+        "instagram": "Instagram",
+        "tiktok": "TikTok",
+    }
+
     rows: List[Dict[str, Any]] = []
     for src in afp_sources:
-        run = live_runs_by_source.get(src.id)
-        if run is None:
+        afp_runs = live_runs_by_base.get(src.id, [])
+        if not afp_runs:
             rows.append(
                 {
                     "source_id": src.id,
@@ -214,11 +223,34 @@ def _build_afp_summary(
             )
             continue
 
-        run_incs = live_incidents_by_run.get(run.run_id, [])
-        if run.outcome == ScanOutcome.AVISOS_DETECTADOS.value and run_incs:
-            first_inc = run_incs[0]
+        all_incs: List[tuple[str, Incident]] = []
+        channel_notes: List[str] = []
+        any_web_ok = False
+        latest_finished = afp_runs[-1].finished_at
+
+        for r in afp_runs:
+            ch = r.source_id.split(":")[1] if ":" in r.source_id else "web"
+            ch_name = channel_labels.get(ch, ch.upper())
+            r_incs = live_incidents_by_run.get(r.run_id, [])
+            if r.outcome == ScanOutcome.AVISOS_DETECTADOS.value and r_incs:
+                for inc in r_incs:
+                    all_incs.append((ch_name, inc))
+                channel_notes.append(f"{ch_name}: aviso detectado")
+            elif r.outcome == ScanOutcome.SIN_AVISOS_VISIBLES.value:
+                if ch == "web":
+                    any_web_ok = True
+                channel_notes.append(f"{ch_name}: sin avisos")
+            elif r.outcome == ScanOutcome.BLOQUEO_SEGURIDAD.value:
+                channel_notes.append(f"{ch_name}: requiere login/bloqueado")
+            else:
+                channel_notes.append(f"{ch_name}: error de acceso")
+
+        if all_incs:
+            ch_name, first_inc = all_incs[0]
             services = ", ".join(first_inc.affected_services) if first_inc.affected_services else "No especificado"
-            detail = f"{first_inc.raw_text} (Servicios: {services})"
+            detail = f"[{ch_name}] {first_inc.raw_text} (Servicios: {services})"
+            if len(channel_notes) > 1:
+                detail += f" | Canales: {', '.join(channel_notes)}"
             rows.append(
                 {
                     "source_id": src.id,
@@ -229,10 +261,10 @@ def _build_afp_summary(
                     "finding_label": "Se encontró evidencia de indisponibilidad",
                     "pill_class": "pill-alert",
                     "detail": detail,
-                    "checked_at": _format_dt_display(run.finished_at),
+                    "checked_at": _format_dt_display(latest_finished),
                 }
             )
-        elif run.outcome == ScanOutcome.SIN_AVISOS_VISIBLES.value:
+        elif any_web_ok or any(r.outcome == ScanOutcome.SIN_AVISOS_VISIBLES.value for r in afp_runs):
             rows.append(
                 {
                     "source_id": src.id,
@@ -242,8 +274,8 @@ def _build_afp_summary(
                     "review_status": "Revisada",
                     "finding_label": "No se encontró evidencia de indisponibilidad",
                     "pill_class": "pill-ok",
-                    "detail": "Sin avisos visibles en el portal público.",
-                    "checked_at": _format_dt_display(run.finished_at),
+                    "detail": " | ".join(channel_notes),
+                    "checked_at": _format_dt_display(latest_finished),
                 }
             )
         else:
@@ -256,8 +288,8 @@ def _build_afp_summary(
                     "review_status": "Error al revisar",
                     "finding_label": "No se pudo verificar el portal",
                     "pill_class": "pill-warn",
-                    "detail": run.notes or run.error_detail or "Error de navegación",
-                    "checked_at": _format_dt_display(run.finished_at),
+                    "detail": " | ".join(channel_notes),
+                    "checked_at": _format_dt_display(latest_finished),
                 }
             )
 

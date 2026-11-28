@@ -17,12 +17,14 @@ class BaseSourceAdapter:
         run_id: str,
         target_url_override: Optional[str] = None,
         is_local_test: bool = False,
+        max_retries_override: Optional[int] = None,
     ) -> PageInspectionResult:
         return inspector.inspect(
             source=source,
             run_id=run_id,
             target_url_override=target_url_override,
             is_local_test=is_local_test,
+            max_retries_override=max_retries_override,
         )
 
     def detect_incidents(

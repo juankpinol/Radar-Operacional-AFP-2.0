@@ -39,6 +39,7 @@ class RadarRunner:
         target_url_override: Optional[str] = None,
         is_local_test: bool = False,
         notes: str = "",
+        max_retries_override: Optional[int] = None,
     ) -> Tuple[ScanRun, List[Incident]]:
         started_at = now_santiago_iso()
         run_id = f"RUN-{source.id.upper()}-{uuid.uuid4().hex[:8].upper()}"
@@ -50,6 +51,7 @@ class RadarRunner:
             run_id=run_id,
             target_url_override=target_url_override,
             is_local_test=is_local_test,
+            max_retries_override=max_retries_override,
         )
         incidents = adapter.detect_incidents(inspection=inspection, run_id=run_id)
         finished_at = now_santiago_iso()

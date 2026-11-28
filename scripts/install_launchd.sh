@@ -1,11 +1,27 @@
 #!/bin/bash
 set -euo pipefail
 
-PROJECT_DIR="/Users/juankpino/Desktop/Radar Operacional AFP 2.0"
+SOURCE_DIR="/Users/juankpino/Desktop/Radar Operacional AFP 2.0"
+RUNTIME_DIR="$HOME/.local/share/radar-afp"
 PLIST_PATH="$HOME/Library/LaunchAgents/cl.radarafp.daily.plist"
 
 mkdir -p "$HOME/Library/LaunchAgents"
-mkdir -p "$PROJECT_DIR/logs"
+mkdir -p "$RUNTIME_DIR/logs" "$RUNTIME_DIR/data" "$RUNTIME_DIR/evidences" "$RUNTIME_DIR/reports"
+
+rsync -a --delete \
+  --exclude '.venv' \
+  --exclude 'evidences' \
+  --exclude 'logs' \
+  --exclude 'data' \
+  --exclude 'reports' \
+  --exclude '.pytest_cache' \
+  --exclude '__pycache__' \
+  "$SOURCE_DIR/" "$RUNTIME_DIR/"
+
+if [ ! -d "$RUNTIME_DIR/.venv" ]; then
+  python3 -m venv "$RUNTIME_DIR/.venv"
+fi
+"$RUNTIME_DIR/.venv/bin/pip" install -q -r "$RUNTIME_DIR/requirements.txt"
 
 cat > "$PLIST_PATH" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -15,11 +31,11 @@ cat > "$PLIST_PATH" <<EOF
   <key>Label</key>
   <string>cl.radarafp.daily</string>
   <key>WorkingDirectory</key>
-  <string>$PROJECT_DIR</string>
+  <string>$RUNTIME_DIR</string>
   <key>ProgramArguments</key>
   <array>
-    <string>$PROJECT_DIR/.venv/bin/python</string>
-    <string>$PROJECT_DIR/scripts/run_poc.py</string>
+    <string>$RUNTIME_DIR/.venv/bin/python</string>
+    <string>$RUNTIME_DIR/scripts/run_poc.py</string>
     <string>--mode</string>
     <string>live</string>
     <string>--send-email</string>
@@ -34,9 +50,9 @@ cat > "$PLIST_PATH" <<EOF
     <integer>30</integer>
   </dict>
   <key>StandardOutPath</key>
-  <string>$PROJECT_DIR/logs/launchd_stdout.log</string>
+  <string>$RUNTIME_DIR/logs/launchd_stdout.log</string>
   <key>StandardErrorPath</key>
-  <string>$PROJECT_DIR/logs/launchd_stderr.log</string>
+  <string>$RUNTIME_DIR/logs/launchd_stderr.log</string>
   <key>RunAtLoad</key>
   <false/>
 </dict>
@@ -45,5 +61,5 @@ EOF
 
 launchctl unload "$PLIST_PATH" 2>/dev/null || true
 launchctl load "$PLIST_PATH"
-echo "LaunchAgent instalado y cargado: $PLIST_PATH"
+echo "LaunchAgent instalado y cargado: $PLIST_PATH (runtime: $RUNTIME_DIR)"
 launchctl list | grep cl.radarafp.daily || true
