@@ -130,6 +130,43 @@ HTML_TEMPLATE = """<!DOCTYPE html>
       </div>
     </div>
 
+    {% if transversal_summary %}
+    <div class="card">
+      <h2 style="margin-top:0; font-size:18px;">Plataformas Transversales</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:18%;">Plataforma</th>
+            <th style="width:16%;">Revisión</th>
+            <th style="width:30%;">Resultado</th>
+            <th style="width:36%;">Detalle</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in transversal_summary %}
+          <tr>
+            <td><strong>{{ row.afp }}</strong></td>
+            <td>{{ row.review_status }}</td>
+            <td>
+              <span class="pill {{ row.pill_class }}">{{ row.finding_label }}</span>
+            </td>
+            <td>
+              {% if row.detail %}
+                <div class="detail-text">{{ row.detail }}</div>
+              {% else %}
+                <div class="meta">-</div>
+              {% endif %}
+              {% if row.checked_at %}
+                <div class="meta">Revisado: {{ row.checked_at }}</div>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+
     {% if test_incidents %}
     <div class="card">
       <h2 style="margin-top:0; font-size:16px; color: var(--muted);">Pruebas locales de validación (PoC)</h2>
@@ -166,6 +203,7 @@ def _build_afp_summary(
     sources: Optional[List[SourceConfig]],
     runs: List[ScanRun],
     incidents: List[Incident],
+    kind_filter: str = "afp",
 ) -> List[Dict[str, Any]]:
     live_runs_by_base: Dict[str, List[ScanRun]] = {}
     for r in runs:
@@ -178,8 +216,8 @@ def _build_afp_summary(
         if not inc.is_local_test:
             live_incidents_by_run.setdefault(inc.run_id, []).append(inc)
 
-    afp_sources = [s for s in (sources or []) if s.kind == "afp"]
-    if not afp_sources:
+    afp_sources = [s for s in (sources or []) if s.kind == kind_filter]
+    if not afp_sources and kind_filter == "afp":
         seen = {}
         for r in runs:
             base_id = r.source_id.split(":")[0]
@@ -196,6 +234,7 @@ def _build_afp_summary(
 
     channel_labels = {
         "web": "Web",
+        "sucursal_virtual": "Sucursal Virtual",
         "x": "X",
         "facebook": "Facebook",
         "instagram": "Instagram",
@@ -306,7 +345,10 @@ def generate_reports(
     reports_dir.mkdir(parents=True, exist_ok=True)
     generated_at = now_santiago_iso()
 
-    afp_summary = _build_afp_summary(sources=sources, runs=runs, incidents=incidents)
+    afp_summary = _build_afp_summary(sources=sources, runs=runs, incidents=incidents, kind_filter="afp")
+    transversal_summary = _build_afp_summary(
+        sources=sources, runs=runs, incidents=incidents, kind_filter="transversal"
+    )
     test_incidents = [i for i in incidents if i.is_local_test]
 
     payload: Dict[str, Any] = {
@@ -318,10 +360,12 @@ def generate_reports(
             "total_afps_listed": len(afp_summary),
             "afps_reviewed": sum(1 for r in afp_summary if r["reviewed"]),
             "afps_with_evidence": sum(1 for r in afp_summary if r["evidence_found"] is True),
+            "transversal_reviewed": sum(1 for r in transversal_summary if r["reviewed"]),
             "total_runs": len(runs),
             "total_incidents": len(incidents),
         },
         "afp_summary": afp_summary,
+        "transversal_summary": transversal_summary,
         "scan_runs": [r.to_dict() for r in runs],
         "incidents": [i.to_dict() for i in incidents],
     }
@@ -334,6 +378,7 @@ def generate_reports(
         generated_at_display=_format_dt_display(generated_at),
         timezone=timezone,
         afp_summary=afp_summary,
+        transversal_summary=transversal_summary,
         test_incidents=test_incidents,
     )
     html_path = reports_dir / "radar_report.html"

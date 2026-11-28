@@ -42,6 +42,8 @@ sources:
     adapter: "planvital"
     url: "https://www.planvital.cl/afiliado/inicio"
     notes: "Portada pública de afiliados PlanVital."
+    extra_channels:
+      sucursal_virtual: "https://sucursalenlinea.planvital.cl/ingreso"
     social_channels:
       x: "https://x.com/AFPPlanVital"
       facebook: "https://www.facebook.com/AFPPlanVital"
@@ -55,6 +57,8 @@ sources:
     adapter: "generic"
     url: "https://www.afpcapital.cl/"
     notes: "Portada pública AFP Capital."
+    extra_channels:
+      sucursal_virtual: "https://nueva-2.afpcapital.cl/login"
     social_channels:
       x: "https://x.com/afp_capital"
       facebook: "https://www.facebook.com/AFPCapitalCL"
@@ -68,6 +72,8 @@ sources:
     adapter: "generic"
     url: "https://www.cuprum.cl/"
     notes: "Portada pública AFP Cuprum."
+    extra_channels:
+      sucursal_virtual: "https://www.cuprum.cl/wwwcuprum/Login.aspx"
     social_channels:
       x: "https://x.com/CuprumAFP"
       facebook: "https://www.facebook.com/CuprumAFP/"
@@ -79,6 +85,8 @@ sources:
     adapter: "generic"
     url: "https://www.afphabitat.cl/"
     notes: "Portada pública AFP Habitat."
+    extra_channels:
+      sucursal_virtual: "https://nuevaweb.prod.afphabitat.cl/seguridad/autenticacion/internet/login/nw/autenticar"
     social_channels:
       x: "https://x.com/afphabitat"
       facebook: "https://www.facebook.com/afphabitat"
@@ -104,6 +112,8 @@ sources:
     adapter: "generic"
     url: "https://www.provida.cl/"
     notes: "Portada pública AFP ProVida."
+    extra_channels:
+      sucursal_virtual: "https://misucursalvirtual.provida.cl/"
 
   - id: "uno"
     name: "AFP Uno"
@@ -116,16 +126,19 @@ sources:
       facebook: "https://www.facebook.com/UNO-afp-414700172659716/"
       instagram: "https://www.instagram.com/unoafp/"
 
-  # Plataformas transversales (deshabilitadas en esta etapa)
+  # Plataformas transversales de la industria
   - id: "previred"
-    name: "Previred (Plataforma Transversal)"
+    name: "Previred"
     kind: "transversal"
-    enabled: false
+    enabled: true
     adapter: "generic"
     url: "https://www.previred.com/"
+    notes: "Plataforma transversal de recaudación y movimientos."
+
   - id: "spensiones"
     name: "Superintendencia de Pensiones"
     kind: "transversal"
-    enabled: false
+    enabled: true
     adapter: "generic"
     url: "https://www.spensiones.cl/"
+    notes: "Regulador del sistema de pensiones."

@@ -164,10 +164,10 @@ class BrowserInspector:
                 page_title = page.title() or ""
                 body_text = self._safe_inner_text(page, "body")
 
-                # Check for WAF / CAPTCHA / login wall without bypassing
+                # Check for WAF / CAPTCHA / social login wall without bypassing
                 combined_check = f"{page_title}\n{body_text}".lower()
                 current_url_lower = (page.url or "").lower()
-                is_login_wall = (
+                is_login_wall = (source.kind == "social") and (
                     "/accounts/login" in current_url_lower
                     or "/login" in current_url_lower
                     or (

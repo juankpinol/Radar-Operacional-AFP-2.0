@@ -60,6 +60,7 @@ class SourceConfig:
     notes: str = ""
     selectors: Dict[str, List[str]] = field(default_factory=dict)
     social_channels: Dict[str, str] = field(default_factory=dict)
+    extra_channels: Dict[str, str] = field(default_factory=dict)
 
 
 @dataclass

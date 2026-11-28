@@ -67,6 +67,30 @@ def main() -> int:
             runs.append(live_run)
             incidents.extend(live_incidents)
 
+            for ch_name, extra_url in source.extra_channels.items():
+                extra_source = SourceConfig(
+                    id=f"{source.id}:{ch_name}",
+                    name=source.name,
+                    kind="sucursal",
+                    enabled=True,
+                    adapter="generic",
+                    url=extra_url,
+                    selectors=source.selectors,
+                )
+                logger.info(
+                    "Ejecutando inspeccion [%s] sobre %s (%s)",
+                    ch_name.upper(),
+                    source.name,
+                    extra_url,
+                )
+                e_run, e_incs = runner.run_source(
+                    extra_source,
+                    notes=f"Inspeccion {ch_name}",
+                    max_retries_override=1,
+                )
+                runs.append(e_run)
+                incidents.extend(e_incs)
+
             for platform, social_url in source.social_channels.items():
                 social_source = SourceConfig(
                     id=f"{source.id}:{platform}",
