@@ -154,10 +154,11 @@ class BrowserInspector:
                 page.wait_for_timeout(1200)
 
                 # Capture full-page screenshot BEFORE closing any modal or banner
-                screenshot_path = evidence_dir / f"{source.id}_fullpage.png"
+                safe_id = source.id.replace(":", "_")
+                screenshot_path = evidence_dir / f"{safe_id}_fullpage.png"
                 page.screenshot(path=str(screenshot_path), full_page=True)
 
-                dom_snapshot_path = evidence_dir / f"{source.id}_dom.html"
+                dom_snapshot_path = evidence_dir / f"{safe_id}_dom.html"
                 dom_snapshot_path.write_text(page.content(), encoding="utf-8")
 
                 page_title = page.title() or ""

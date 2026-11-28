@@ -42,7 +42,8 @@ class RadarRunner:
         max_retries_override: Optional[int] = None,
     ) -> Tuple[ScanRun, List[Incident]]:
         started_at = now_santiago_iso()
-        run_id = f"RUN-{source.id.upper()}-{uuid.uuid4().hex[:8].upper()}"
+        safe_source_id = source.id.replace(":", "_")
+        run_id = f"RUN-{safe_source_id.upper()}-{uuid.uuid4().hex[:8].upper()}"
         adapter = get_adapter(source.adapter)
 
         inspection = adapter.inspect(
